@@ -41,3 +41,7 @@ Kurum iş birlikleri ve KVKK düzeni; gerçek Neon veritabanı bağlantısı; da
 ## Otomatik test
 
 GitHub Actions üzerinde TypeScript derlemesi, Vitest güvenlik testleri, npm audit, Chromium masaüstü/mobil kullanıcı akışları ve geçici PostgreSQL 16 servisinde `db/001_core.sql` migration + entegrasyon kontrolü çalışır. Üretim DB değişkenleri Actions içindeki test veritabanına bağlanmaz.
+
+## PWA önbellek sınırı
+
+Service worker sadece statik tasarım dosyalarını saklar; `/api/*` uçları ve `/yonetim` yönetim arayüzü asla CacheStorage içine alınmaz. Önceki cache sürümleri yeni worker etkinleştiğinde temizlenir.

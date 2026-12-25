@@ -7,7 +7,7 @@ test('ana site ve gönüllü uygulaması erişilebilir',async({page})=>{
 });
 test('üç katmanlı operasyon merkezi açılıyor ve filtreleniyor',async({page})=>{
  await page.goto('/uygulama/operasyon');
- await expect(page.getByRole('heading',{name:'Dayanışma merkezi'})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Dayanışma merkezi',level:2})).toBeVisible();
  await expect(page.getByText('Bugünün ihtiyacı')).toBeVisible();
  await expect(page.getByText('Yarının ihtiyacı')).toBeVisible();
  await expect(page.getByText('Geleceğin ağı')).toBeVisible();
@@ -34,5 +34,5 @@ test('demo yönetim talepleri ve kayıt günlüğü',async({page})=>{
 test('güvenli admin ayrı sayfada ve veriler kapalı',async({page})=>{
  await page.goto('/yonetim');
  await expect(page.getByRole('heading',{name:'Operasyon yönetimi.'})).toBeVisible();
- await expect(page.getByText('KanBağı')).toBeVisible();
+ await expect(page.getByText('KanBağı',{exact:true})).toBeVisible();
 });
