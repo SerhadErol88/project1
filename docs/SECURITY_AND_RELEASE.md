@@ -37,3 +37,7 @@ Etkileşimli demo **yalnızca örnek/test verileriyle** çalışır; kullanıcı
 Kurum iş birlikleri ve KVKK düzeni; gerçek Neon veritabanı bağlantısı; dağıtım ortamında sırların tanımlanması; kullanıcı doğrulaması (e-posta/SMS OTP); doğrulanmış hasta sahipliği ve kurumsal idare; imzalı web push abonelikleri; SMS/e-posta sağlayıcıları; eşleşme ve teslim kuyruğu; yük testleri; yedekleme ve silme/retention politikaları; sunucu tıbbi uygunluk ve kötüye kullanım kuralları; bölgesel veri barındırma sözleşmeleri.
 
 > Asla gerçek hasta verileriyle test etme.
+
+## Otomatik test
+
+GitHub Actions üzerinde TypeScript derlemesi, Vitest güvenlik testleri, npm audit, Chromium masaüstü/mobil kullanıcı akışları ve geçici PostgreSQL 16 servisinde `db/001_core.sql` migration + entegrasyon kontrolü çalışır. Üretim DB değişkenleri Actions içindeki test veritabanına bağlanmaz.

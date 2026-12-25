@@ -5,10 +5,17 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto;
 CREATE TABLE IF NOT EXISTS users (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(), email text UNIQUE, phone_e164 text UNIQUE,
  display_name text NOT NULL DEFAULT '', role text NOT NULL DEFAULT 'donor'
-  CHECK(role IN ('owner','operations_director','team_lead','hospital_reviewer','donor','observer')),
+  CHECK(role IN ('owner','operations_director','team_lead','hospital_reviewer','donor','requester','observer')),
  status text NOT NULL DEFAULT 'invited' CHECK(status IN ('invited','active','suspended','deleted')),
  email_verified_at timestamptz, phone_verified_at timestamptz,
  created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(), deleted_at timestamptz
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_one_active_owner ON users(role) WHERE role='owner' AND deleted_at IS NULL;
+CREATE TABLE IF NOT EXISTS user_consents (
+ user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ purpose text NOT NULL CHECK(purpose IN ('health_data','contact_email','contact_sms','push','community')),
+ legal_text_version text NOT NULL,granted_at timestamptz NOT NULL DEFAULT now(),
+ revoked_at timestamptz,PRIMARY KEY(user_id,purpose,legal_text_version)
 );
 CREATE TABLE IF NOT EXISTS donor_profiles (
  user_id uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
@@ -71,6 +78,14 @@ CREATE TABLE IF NOT EXISTS need_responses (
  responded_at timestamptz NOT NULL DEFAULT now(),
  PRIMARY KEY(need_id,donor_id)
 );
+CREATE TABLE IF NOT EXISTS donor_commitments (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ preferred_component text NOT NULL CHECK(preferred_component IN ('Tam kan','Trombosit','Plazma')),
+ preferred_month smallint CHECK(preferred_month BETWEEN 1 AND 12),
+ is_active boolean NOT NULL DEFAULT true,
+ created_at timestamptz NOT NULL DEFAULT now(),
+ CONSTRAINT unique_donor_commitment UNIQUE(user_id,preferred_component)
+);
 CREATE TABLE IF NOT EXISTS recurring_plans (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),created_by uuid NOT NULL REFERENCES users(id),
  hospital_id uuid REFERENCES organizations(id),label text NOT NULL,city text NOT NULL,
@@ -92,6 +107,18 @@ CREATE TABLE IF NOT EXISTS badge_awards (
  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
  badge_code text NOT NULL,awarded_at timestamptz NOT NULL DEFAULT now(),
  verified_donation_id uuid REFERENCES donations(id), PRIMARY KEY(user_id,badge_code)
+);
+CREATE TABLE IF NOT EXISTS push_subscriptions (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ endpoint_ciphertext bytea NOT NULL,keys_ciphertext bytea NOT NULL,
+ created_at timestamptz NOT NULL DEFAULT now(),revoked_at timestamptz
+);
+CREATE TABLE IF NOT EXISTS account_permissions (
+ user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ permission text NOT NULL,allow boolean NOT NULL DEFAULT false,
+ scope text NOT NULL DEFAULT 'assigned' CHECK(scope IN ('assigned','organization','all')),
+ changed_by uuid REFERENCES users(id),changed_at timestamptz NOT NULL DEFAULT now(),
+ PRIMARY KEY(user_id,permission)
 );
 CREATE TABLE IF NOT EXISTS notification_outbox (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),need_id uuid REFERENCES needs(id) ON DELETE CASCADE,
@@ -122,4 +149,6 @@ CREATE INDEX IF NOT EXISTS ix_donors_geo ON donor_profiles(city,blood_group) WHE
 CREATE INDEX IF NOT EXISTS ix_notifications_queue ON notification_outbox(state,created_at) WHERE state='queued';
 CREATE INDEX IF NOT EXISTS ix_audit_recent ON audit_events(occurred_at DESC);
 CREATE INDEX IF NOT EXISTS ix_recurring_due ON recurring_plans(next_needed_at) WHERE is_active;
+CREATE INDEX IF NOT EXISTS ix_donor_commitments ON donor_commitments(user_id) WHERE is_active;
+CREATE INDEX IF NOT EXISTS ix_push_subscriptions ON push_subscriptions(user_id) WHERE revoked_at IS NULL;
 COMMIT;

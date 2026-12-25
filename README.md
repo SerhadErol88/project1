@@ -9,6 +9,8 @@ npm install
 npm test
 npm run build
 npm run dev
+npm run test:e2e # Chromium gerekli
+npm run test:db  # yalnız izole PostgreSQL test veritabanı
 ```
 
 ## Uygulama
@@ -22,6 +24,7 @@ npm run dev
 - `/uygulama/operasyon` üç katmanlı dayanışma merkezi
 - `/uygulama/topluluklar` katılım, topluluk ve etkinlik taslakları
 - `/uygulama/yonetim` moderasyon, gönüllü kapasitesi, kurum, audit ve rol mimarisi
+- `/yonetim` sunucu oturumlu, fail-closed gerçek yönetici konsolu (bağımsız PostgreSQL + yönetici sırları varsa erişilebilir)
 - `/uygulama/rozetler` doğrulanmış bağış koşuluyla rozetler
 
 ## API ve veritabanı
