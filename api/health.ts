@@ -1,0 +1,3 @@
+import type{Req,Res}from'../server/http.js';import{json,method}from'../server/http.js';import{authConfigured}from'../server/auth.js';import{getDb}from'../server/db.js';
+export default async function handler(req:Req,res:Res){if(!method(req,res,['GET']))return;const db=getDb();let database:'not_configured'|'connected'|'unreachable'='not_configured';if(db)try{await db`SELECT 1 AS ok`;database='connected';}catch{database='unreachable';}
+ return json(res,200,{service:'kanbagi-api',mode:process.env.KANBAGI_LIVE_ENABLED==='true'?'restricted-live':'safe-demo',database,adminAuth:authConfigured()?'configured':'not_configured',publicIntakeEnabled:false,notificationDeliveryEnabled:false,checkedAt:new Date().toISOString()});}

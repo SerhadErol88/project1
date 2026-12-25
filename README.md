@@ -1,37 +1,33 @@
-# KanBağı — Gönüllü Kan Ağı
+# KanBağı • Gönüllü Kan Ağı (v0.2)
 
-Bağımsız kan gönüllülüğü platformunun çalışan **web + yüklenebilir PWA** ürün demosu. Gayrimenkul projesiyle kod, altyapı veya veritabanı paylaşımı **yoktur**.
+Bağımsız web sitesi + kurulabilir PWA + operasyon simülasyonu + çok sekmeli demo yönetim paneli + bağımsız sunucu API'leri ve PostgreSQL veri modeli. **Gayrimenkul uygulamasının repository, proje, veritabanı veya deploy'u ile hiçbir ilişkisi yoktur.**
 
-## Kurulum
+## Çalıştırma
 
 ```bash
 npm install
-npm run dev
 npm test
 npm run build
+npm run dev
 ```
 
-## Özellikler
+## Uygulama
 
-- Tanıtım sitesi, mobil uyumlu uygulama ve çevrimdışı açılabilen PWA
-- Gönüllü profili, kan grubu ve şehir bazlı ön eşleşme, bildirim tercihleri
-- Hastane/kan bileşeni/öncelik bilgileriyle demo talep oluşturma
-- Doğrulama kuyruğu, statü akışı ve test yönetim paneli
-- Son bağış bildirimi, merkez tarafından belirtilen tarih yoksa otomatik eşleşmeden çıkarma
-- Düzenli ihtiyaç takvimi, gönüllü geri dönüşleri ve uygulama içi bildirimler
-- Bağış doğrulama gerektiren rozetler, sosyal paylaşım
-- Örnek veriler, demo reseti, güvenlik uyarıları
+- `/` tanıtım sayfası
+- `/uygulama` gönüllü kontrol ekranı
+- `/uygulama/ihtiyaclar` filtrelenebilir ihtiyaçlar (sadece örnek veri)
+- `/uygulama/talep-olustur` örnek talep akışı
+- `/uygulama/profil` gönüllü bildirim tercihleri ve bağış sonrası bekleme
+- `/uygulama/takvim` düzenli ihtiyaç
+- `/uygulama/operasyon` üç katmanlı dayanışma merkezi
+- `/uygulama/topluluklar` katılım, topluluk ve etkinlik taslakları
+- `/uygulama/yonetim` moderasyon, gönüllü kapasitesi, kurum, audit ve rol mimarisi
+- `/uygulama/rozetler` doğrulanmış bağış koşuluyla rozetler
 
-## Kritik güvenlik notu
+## API ve veritabanı
 
-**Bu bir canlı kan temini servisi değildir.** Gerçek hasta, telefon, kan grubu veya diğer hassas bilgileri GİRMEYİN. Formlar sadece tarayıcının `localStorage` alanında saklanır ve sunucuya gönderilmez. Gerçek SMS/e-posta/uzaktan push gönderilmez. Yönetici onayı yalnızca simülasyondur; gerçek kimlik veya hastane doğrulaması değildir.
+`api/` Vercel Serverless Functions (Node.js); `server/` ortak sunucu kodu; `db/001_core.sql` PostgreSQL migration ve indeksler. Kimlik doğrulamasının sunucuda uygulanması, cookie imzaları, denetim kaydı, anonimleştirilmiş açık endpointler ve bildirim önizlemesi hazırlanmıştır. `DATABASE_URL`, yönetici hash ve secrets eksikse API işlemleri güvenli biçimde **kapalı** kalır.
 
-Canlı sistem için KVKK uyumlu güvenli backend, kimlik ve kurum doğrulaması, erişim yetkileri, denetim kayıtları, gönderim izinleri, yetkili kan merkezi entegrasyonu ve klinik uygunluk değerlendirmesi gerekir.
+> **GÜVENLİK:** Bu sürüm gerçek hasta, telefon, kan grubu ve diğer sağlık verilerini toplamak için uygun değildir. Demo verileri yalnızca bu tarayıcıda saklanır ve başka kullanıcılara iletilmez. Gerçek SMS, e-posta ve uzaktan push henüz yoktur. Yetkili sağlık kurumları, KVKK süreçleri ve bağımsız veritabanı hazır olmadan canlı ihtiyaç sistemini açmayın.
 
-## Teknoloji
-
-Vite, React 19, TypeScript, React Router, Lucide, Vitest, manifest + service worker.
-
-## Dağıtım
-
-Vercel üzerinde bağımsız `kan-bagi-gonullu-agi` projesi. Şu anda üretim bağlantısı dosya tabanlı dağıtımdır; GitHub ile otomatik deploy bağlantısı ayrıca kurulmalıdır.
+Ayrıntılar: [`docs/SECURITY_AND_RELEASE.md`](docs/SECURITY_AND_RELEASE.md), [`docs/PRODUCT_SCOPE.md`](docs/PRODUCT_SCOPE.md), [`.env.example`](.env.example).

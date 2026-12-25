@@ -1,0 +1,2 @@
+import type{Req,Res}from'../../server/http.js';import{json,method}from'../../server/http.js';import{authenticate,authConfigured}from'../../server/auth.js';
+export default function handler(req:Req,res:Res){if(!method(req,res,['GET']))return;const a=authenticate(req);json(res,200,{authenticated:!!a,role:a?.role??null,configured:authConfigured()});}

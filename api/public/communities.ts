@@ -1,0 +1,2 @@
+import type{Req,Res}from'../../server/http.js';import{json,method}from'../../server/http.js';import{getDb,isLive}from'../../server/db.js';
+export default async function handler(req:Req,res:Res){if(!method(req,res,['GET']))return;if(!isLive())return json(res,200,{mode:'demo',items:[]});try{const items=await getDb()!`SELECT id,name,kind,city FROM organizations WHERE is_verified=true AND kind<>'hospital' ORDER BY name LIMIT 100`;json(res,200,{mode:'live',items});}catch{json(res,503,{error:'database_unavailable'});}}

@@ -1,0 +1,12 @@
+import {randomBytes,scryptSync,timingSafeEqual,createHmac} from 'node:crypto';
+import type{Req,Res}from'./http.js';
+const COOKIE='__Host-kb_admin';
+export function passwordHash(pass:string){const salt=randomBytes(16).toString('base64url');return `scrypt$${salt}$${scryptSync(pass,salt,64).toString('base64url')}`;}
+export function correctPassword(pass:string,encoded:string){const parts=encoded.split('$');if(parts.length!==3||parts[0]!=='scrypt'||pass.length>1024)return false;try{const a=Buffer.from(parts[2],'base64url');const b=scryptSync(pass,parts[1],a.length);return timingSafeEqual(a,b);}catch{return false;}}
+const mac=(payload:string,secret:string)=>createHmac('sha256',secret).update(payload).digest('base64url');
+export function makeSession(email:string,secret:string,now=Date.now()){const data=Buffer.from(JSON.stringify({sub:email,iat:now,exp:now+1000*60*60*4})).toString('base64url');return data+'.'+mac(data,secret);}
+export function verifySession(token:string|undefined,secret:string,now=Date.now()):string|null{if(!token||!secret)return null;const [data,sig]=token.split('.');if(!data||!sig)return null;const expected=mac(data,secret);if(sig.length!==expected.length||!timingSafeEqual(Buffer.from(sig),Buffer.from(expected)))return null;try{const p=JSON.parse(Buffer.from(data,'base64url').toString());return p.exp>now&&p.iat<=now&&typeof p.sub==='string'?p.sub:null;}catch{return null;}}
+export function authenticate(req:Req){const secret=process.env.KANBAGI_SESSION_SECRET;const email=process.env.KANBAGI_ADMIN_EMAIL;if(!secret||!email)return null;const cookies=(req.headers.cookie??'').split(';').map(s=>s.trim());const token=cookies.find(v=>v.startsWith(COOKIE+'='))?.slice((COOKIE+'=').length);const subject=verifySession(token,secret);return subject&&subject.toLowerCase()===email.toLowerCase()?{email:subject,role:'owner' as const}:null;}
+export function sessionCookie(res:Res,token:string){res.setHeader('Set-Cookie',`${COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=14400`);}
+export function clearCookie(res:Res){res.setHeader('Set-Cookie',`${COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0`);}
+export function authConfigured(){return !!(process.env.KANBAGI_ADMIN_EMAIL&&process.env.KANBAGI_ADMIN_PASSWORD_SCRYPT&&process.env.KANBAGI_SESSION_SECRET);}

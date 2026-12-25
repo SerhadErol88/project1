@@ -8,7 +8,10 @@ export type Need = {id:string;city:string;hospital:string;firstName:string;lastN
 export type Donor = {id:string;displayName:string;city:string;group:BloodGroup;email:string;phone:string;since:string;available:boolean;allowPush:boolean;allowEmail:boolean;allowSms:boolean;lastDonation:string;nextEligibleDate:string;nextDateSource:'center'|'unknown';verifiedCount:number;interests:string[];totalReported:number;verifiedProfile:boolean};
 export type RecurringNeed = {id:string;alias:string;city:string;hospital:string;group:BloodGroup;component:Component;nextDate:string;frequencyDays:number;active:boolean;sample:boolean};
 export type Notice = {id:string;title:string;body:string;date:string;read:boolean;requestId?:string};
-export type Data = {donor:Donor;needs:Need[];regular:RecurringNeed[];notifications:Notice[];donations:{id:string;component:Component;date:string;verified:boolean}[];lastModified:number};
+export type Community={id:string;name:string;city:string;kind:'Üniversite'|'Kurum'|'Belediye'|'Gönüllü grubu';description:string;members:number;joined:boolean;verified:boolean;sample:boolean};
+export type Campaign={id:string;title:string;city:string;date:string;status:'taslak'|'planlandı'|'tamamlandı';communityId:string;description:string};
+export type AuditEvent={id:string;date:string;action:string;subject:string;actor:string};
+export type Data = {donor:Donor;needs:Need[];regular:RecurringNeed[];notifications:Notice[];donations:{id:string;component:Component;date:string;verified:boolean}[];communities:Community[];campaigns:Campaign[];audit:AuditEvent[];lastModified:number};
 const isoDay=(day:number)=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+day);return d.toISOString().slice(0,10);};
 export const today=()=>new Date().toLocaleDateString('sv-SE');
 export const dateTr=(s:string)=> s?new Date(s.length===10?s+'T12:00:00':s).toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'}):'Belirtilmedi';
@@ -26,7 +29,13 @@ export const seedData=():Data=>({
  ],
  regular:[{id:'regular-sample',alias:'Örnek düzenli destek planı',city:'Sakarya',hospital:'Örnek Hastane',group:'A+',component:'Tam kan',nextDate:isoDay(20),frequencyDays:30,active:true,sample:true}],
  notifications:[{id:'welcome',title:'KanBağı demo uygulamasına hoş geldin',body:'Bu sürüm örnek verilerle çalışır. Gerçek acil kan ihtiyaçları burada yayınlanmaz.',date:new Date().toISOString(),read:false}],
- donations:[],lastModified:Date.now()
+ donations:[],
+ communities:[
+ {id:'community-sample-1',name:'Sakarya Dayanışma Ağı',city:'Sakarya',kind:'Gönüllü grubu',description:'Sakarya merkezli, yalnızca örnek üyelik ve etkinlik akışı.',members:0,joined:false,verified:false,sample:true},
+ {id:'community-sample-2',name:'Kampüs Gönüllüleri',city:'Sakarya',kind:'Üniversite',description:'Üniversiteler için planlanan dayanışma topluluğu örneği.',members:0,joined:false,verified:false,sample:true},
+ {id:'community-sample-3',name:'İstanbul Dayanışma Ekibi',city:'İstanbul',kind:'Gönüllü grubu',description:'Şehirler arası topluluk organizasyonunun demo görünümü.',members:0,joined:false,verified:false,sample:true}],
+ campaigns:[{id:'campaign-sample-1',title:'Gönüllülük bilgilendirme buluşması',city:'Sakarya',date:isoDay(14),status:'taslak',communityId:'community-sample-1',description:'Gerçek bir etkinlik değildir; eğitim amaçlı örnek kampanya.'}],
+ audit:[{id:'audit-seed',date:new Date().toISOString(),action:'Demo verileri oluşturuldu',subject:'Başlangıç',actor:'Sistem'}],lastModified:Date.now()
 });
 export const eligibleOnPlatform=(d:Donor)=>d.available && (!d.lastDonation || (!!d.nextEligibleDate && d.nextDateSource==='center' && daysUntil(d.nextEligibleDate)<=0));
 export const notificationCandidate=(need:Need,donor:Donor)=>need.status==='verified' && need.city===donor.city && need.group===donor.group && eligibleOnPlatform(donor) && !donor.interests.includes(need.id) && daysUntil(need.neededBy)>=0;

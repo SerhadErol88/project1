@@ -1,0 +1,6 @@
+import type{Req,Res}from'../../server/http.js';import{json,method}from'../../server/http.js';import{authenticate}from'../../server/auth.js';import{getDb}from'../../server/db.js';
+// Privacy-preserving aggregate only; nothing dispatched from this endpoint.
+export default async function handler(req:Req,res:Res){if(!method(req,res,['GET']))return;if(!authenticate(req))return json(res,401,{error:'unauthorized'});const db=getDb();if(!db)return json(res,503,{error:'database_not_configured'});try{
+ const rows=await db`SELECT n.id,n.city,n.component,n.blood_group,COUNT(d.user_id)::int AS candidates FROM needs n LEFT JOIN donor_profiles d ON d.city=n.city AND d.blood_group=n.blood_group AND d.opted_in=true AND d.available=true AND d.medically_deferred=false AND (d.last_donation_at IS NULL OR (d.eligibility_verified_by_center AND d.next_eligible_at<current_date)) AND (d.notification_push OR d.notification_email OR d.notification_sms) AND (d.notified_at IS NULL OR d.notified_at<now()-interval '24 hours') WHERE n.state='verified' AND n.needed_by>now() GROUP BY n.id,n.city,n.component,n.blood_group ORDER BY candidates ASC LIMIT 40`;
+ json(res,200,{items:rows,dispatched:false,clinicalEligibility:false});
+ }catch{return json(res,503,{error:'database_unavailable'});}}

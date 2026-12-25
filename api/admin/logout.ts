@@ -1,0 +1,2 @@
+import type{Req,Res}from'../../server/http.js';import{json,method,sameOrigin}from'../../server/http.js';import{clearCookie}from'../../server/auth.js';
+export default function handler(req:Req,res:Res){if(!method(req,res,['POST']))return;if(!sameOrigin(req))return json(res,403,{error:'origin_rejected'});clearCookie(res);json(res,200,{authenticated:false});}

@@ -1,0 +1,9 @@
+import type{Req,Res}from'../../server/http.js';import{json,method,body,sameOrigin}from'../../server/http.js';import{authenticate}from'../../server/auth.js';import{getDb}from'../../server/db.js';
+const statuses=['verified','rejected','closed'] as const;
+export default async function handler(req:Req,res:Res){if(!method(req,res,['GET','PATCH']))return;const actor=authenticate(req);if(!actor)return json(res,401,{error:'unauthorized'});const db=getDb();if(!db)return json(res,503,{error:'database_not_configured'});try{
+ if(req.method==='GET'){const rows=await db`SELECT id,city,hospital_name,blood_group,component,urgency,units,needed_by,state,submitted_at FROM needs ORDER BY submitted_at DESC LIMIT 100`;return json(res,200,{items:rows});}
+ if(!sameOrigin(req))return json(res,403,{error:'origin_rejected'});const payload=await body(req);const id=String(payload.id??'');const state=String(payload.state??'');if(!/^[0-9a-f]{8}-[0-9a-f-]{27,}$/.test(id)||!statuses.some(x=>x===state))return json(res,400,{error:'invalid_payload'});
+ // Fail closed: no institutional authority verified, no API approval possible without an actual reviewer membership.
+ if(state==='verified')return json(res,403,{error:'hospital_verification_required'});
+ const rows=await db.begin(async tx=>{const result=await tx`UPDATE needs SET state=${state},closed_at=CASE WHEN ${state}='closed' THEN now() ELSE closed_at END WHERE id=${id} AND state IN ('pending','verified','matched') RETURNING id,state`;if(result.length)await tx`INSERT INTO audit_events(action,entity_type,entity_id,metadata) VALUES('need_state_change','need',${id},${JSON.stringify({state,by:actor.email})}::jsonb)`;return result;});return rows.length?json(res,200,{item:rows[0]}):json(res,404,{error:'not_found_or_transition_disallowed'});
+ }catch{return json(res,503,{error:'database_unavailable'});}}

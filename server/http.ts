@@ -1,0 +1,8 @@
+import type {IncomingMessage,ServerResponse} from 'node:http';
+export type Req=IncomingMessage&{body?:unknown};
+export type Res=ServerResponse;
+export function json(res:Res,status:number,body:unknown){res.statusCode=status;res.setHeader('Content-Type','application/json; charset=utf-8');res.setHeader('Cache-Control','no-store, private');res.setHeader('X-Content-Type-Options','nosniff');res.end(JSON.stringify(body));}
+export function noCache(res:Res){res.setHeader('Cache-Control','no-store, private');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');}
+export const sameOrigin=(req:Req)=>{const origin=req.headers.origin;const host=req.headers['x-forwarded-host']??req.headers.host;if(!origin||!host||Array.isArray(host))return false;try{const u=new URL(origin);return u.hostname===host.split(':')[0]&&u.protocol==='https:';}catch{return false;}};
+export async function body(req:Req,limit=8192):Promise<Record<string,unknown>>{if(req.body&&typeof req.body==='object'&&!Array.isArray(req.body))return req.body as Record<string,unknown>;let text='';for await(const chunk of req){text+=String(chunk);if(text.length>limit)throw new Error('TOO_LARGE');}const x=JSON.parse(text||'{}');if(!x||typeof x!=='object'||Array.isArray(x))throw new Error('BAD_JSON');return x;}
+export function method(req:Req,res:Res,allowed:string[]){res.setHeader('Allow',allowed.join(', '));if(!req.method||!allowed.includes(req.method)){json(res,405,{error:'method_not_allowed'});return false;}return true;}
